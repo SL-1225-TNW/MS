@@ -94,6 +94,14 @@ class ProbeTestBase(unittest.TestCase):
         self.addCleanup(self.tmpctx.cleanup)
         self.tmp = Path(self.tmpctx.name)
         self.home = self.tmp / 'home'
+        # 测试绝不读取仓库根目录真实 .env（防止真实密钥泄漏进 mock 请求与断言输出）
+        _orig_run_batch = run_batch
+        def _isolated_run_batch(*args, **kwargs):
+            kwargs.setdefault('dotenv_path', self.tmp / 'nonexistent-test.env')
+            return _orig_run_batch(*args, **kwargs)
+        _patch_rb = mock.patch.dict(globals(), {'run_batch': _isolated_run_batch})
+        _patch_rb.start()
+        self.addCleanup(_patch_rb.stop)
 
     def run_with(self, reg, fetch_fn=None, **kw):
         reg_path = self.tmp / 'reg.json'
@@ -525,6 +533,31 @@ class TestRunnerOffline(ProbeTestBase):
             if f.is_file():
                 self.assertNotIn(tok.encode(), f.read_bytes())
         self.assertEqual(out['summary']['probes_flat'][0]['status'], 'permission_denied_by_tier')
+
+    def test_key_in_query_never_logged(self):
+        key = 'a1b2c3d4e5f60718293a4b5c6d7e8f90'
+        p = mk_probe('fred_q', url='https://api.stlouisfed.org/fred/series/observations',
+                     key_env='FRED_API_KEY', key_in_query='api_key',
+                     params={'series_id': 'BAA10Y', 'file_type': 'json'}, eargs={'rows_path': 'observations', 'date_key': 'date', 'value_keys': ['value']})
+        s = mk_src('fred_s', probes=[p], access_mode='free_key', auth={'env': 'FRED_API_KEY'})
+        seen = []
+        def fetch(method, url, params=None, **kw):
+            seen.append(dict(params or {}))
+            full = url + '?series_id=BAA10Y&api_key=' + key
+            return {'status_code': 200, 'url': full, 'body': json.dumps({'observations': [{'date': '1986-01-02', 'value': '2.5'}]}).encode(),
+                    'content_type': 'application/json', 'elapsed_ms': 5}
+        with mock.patch.dict(os.environ, {'FRED_API_KEY': key}, clear=True):
+            out = self.run_with(mk_reg([s]), fetch_fn=fetch, with_keys=True)
+        self.assertEqual(seen[0].get('api_key'), key)
+        self.assertNotIn('api_key', p['params'])  # 不得污染原规格字典
+        self.assertEqual(out['summary']['probes_flat'][0]['status'], 'ok')
+        for f in out['dir'].rglob('*'):
+            if f.is_file():
+                self.assertNotIn(key.encode(), f.read_bytes(), str(f))
+        # 校验器禁止 key_in_query 与 auth_header 混用
+        bad = mk_probe('bad', key_env='FRED_API_KEY', key_in_query='api_key', auth_header='bearer')
+        with self.assertRaises(ValueError):
+            validate_registry(mk_reg([mk_src(probes=[bad])]))
 
     def test_baostock_missing_vendor_skips_subprocess(self):
         p = {'id': 'bs1', 'label': 'bs', 'category': 'ohlcv', 'transport': 'baostock_worker', 'worker_kind': 'baostock',

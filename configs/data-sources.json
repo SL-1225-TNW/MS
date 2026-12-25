@@ -4618,26 +4618,35 @@
         "quote_only": false,
         "credits_required": 0,
         "tiers": [],
-        "pricing_note": "API key 免费，需注册 fredaccount.stlouisfed.org 申请；支持 Authorization: Bearer 请求头"
+        "pricing_note": "API key 免费（FRED v1 接口使用 api_key 查询参数；Bearer 属于 v2 批量接口文档）"
       },
       "official_docs": [
         "https://fred.stlouisfed.org/docs/api/fred/v2/api_key.html",
-        "https://fred.stlouisfed.org/docs/api/fred/series_observations.html"
+        "https://fred.stlouisfed.org/docs/api/fred/series_observations.html",
+        "https://fred.stlouisfed.org/docs/api/fred/api_key.html",
+        "https://fred.stlouisfed.org/docs/api/fred/series_vintagedates.html"
       ],
       "evidence": [
-        {
-          "url": "https://fred.stlouisfed.org/docs/api/fred/v2/api_key.html",
-          "title": "FRED API v2 官方 API Keys 文档（Bearer 头）",
-          "kind": "official_doc",
-          "checked_at": "2026-12-25",
-          "note": "支持在 Authorization: Bearer 请求头中携带 API key"
-        },
         {
           "url": "https://fred.stlouisfed.org/docs/api/fred/series_observations.html",
           "title": "FRED series/observations 参数（realtime_start/end）",
           "kind": "official_doc",
           "checked_at": "2026-12-25",
           "note": ""
+        },
+        {
+          "url": "https://fred.stlouisfed.org/docs/api/fred/api_key.html",
+          "title": "FRED API v1 api_key 参数官方说明",
+          "kind": "official_doc",
+          "checked_at": "2026-12-25",
+          "note": "v1 接口实测 Bearer 返回 400 Variable api_key is not set，必须传 api_key 查询参数"
+        },
+        {
+          "url": "https://fred.stlouisfed.org/docs/api/fred/series_vintagedates.html",
+          "title": "fred/series/vintagedates 官方端点（无下划线）",
+          "kind": "official_doc",
+          "checked_at": "2026-12-25",
+          "note": "正确路径为 vintagedates；/vintage_dates 实测返回 404；返回字符串日期数组"
         }
       ],
       "license": {
@@ -4672,7 +4681,7 @@
         "q1_source": "接口 URL/主机与来源表记录；机构分组见 agency",
         "q2_effective_time": "交易日/数据所属日期字段",
         "q3_available_at": "以各序列 release 的官方更新时刻（含时区）为准，不可按观测日期 18:00 假定",
-        "q4_revision": "FRED API 配 ALFRED 提供 realtime_start/realtime_end 与 vintage_dates 支持历史时点版本查询（需免费 API key）"
+        "q4_revision": "ALFRED 支持 vintage_dates 与 realtime_start/end + output_type（1=实时期间单值/2=版本全部/3=仅新增修订/4=仅首发）；实测 BAA10Y 版本日期最早仅 2014-01-27（早于该日无版本可查），vintage 覆盖起点远晚于 1986 观测起点"
       },
       "pit_caveats": [
         "免费 key 不解除 ICE 3 年窗口与版权限制",
@@ -4704,8 +4713,9 @@
             }
           },
           "expect": {
-            "full_coverage": false,
-            "min_rows": 1000
+            "full_coverage": true,
+            "min_rows": 9000,
+            "earliest_on_or_before": "1986-01-10"
           },
           "max_requests": 1,
           "byte_cap": 2000000,
@@ -4715,14 +4725,14 @@
           },
           "key_env": "FRED_API_KEY",
           "breaker_group": "fred_api",
-          "auth_header": "bearer"
+          "key_in_query": "api_key"
         },
         {
           "id": "fred_vintages_baa10y",
           "label": "ALFRED BAA10Y vintage_dates 版本日期列表",
           "category": "credit_spread",
           "transport": "http_get",
-          "url": "https://api.stlouisfed.org/fred/series/vintage_dates",
+          "url": "https://api.stlouisfed.org/fred/series/vintagedates",
           "extractor": "json_rows",
           "extractor_args": {
             "rows_path": "vintage_dates",
@@ -4741,7 +4751,7 @@
           },
           "key_env": "FRED_API_KEY",
           "breaker_group": "fred_api",
-          "auth_header": "bearer"
+          "key_in_query": "api_key"
         },
         {
           "id": "fred_dgs10_vintage_window",
@@ -4776,7 +4786,41 @@
           },
           "key_env": "FRED_API_KEY",
           "breaker_group": "fred_api",
-          "auth_header": "bearer"
+          "key_in_query": "api_key"
+        },
+        {
+          "id": "fred_indpro_revisions",
+          "label": "ALFRED INDPRO output_type=3 仅新增与修订观测（验证真实修订）",
+          "category": "macro_rates",
+          "transport": "http_get",
+          "url": "https://api.stlouisfed.org/fred/series/observations",
+          "extractor": "json_rows",
+          "extractor_args": {
+            "rows_path": "observations",
+            "date_key": "date",
+            "value_keys": [
+              "value"
+            ],
+            "total_path": "count"
+          },
+          "expect": {
+            "full_coverage": false,
+            "min_rows": 1
+          },
+          "max_requests": 1,
+          "byte_cap": 2000000,
+          "params": {
+            "series_id": "INDPRO",
+            "observation_start": "2025-01-01",
+            "observation_end": "2025-06-01",
+            "realtime_start": "2025-03-01",
+            "realtime_end": "2025-12-01",
+            "output_type": "3",
+            "file_type": "json"
+          },
+          "key_env": "FRED_API_KEY",
+          "key_in_query": "api_key",
+          "breaker_group": "fred_api"
         }
       ]
     },

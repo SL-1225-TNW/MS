@@ -105,7 +105,7 @@ def writer_lock(home: Path):
 
 def spec_fingerprint(p: dict) -> str:
     keys = ('id', 'transport', 'url', 'params', 'body', 'data', 'extractor', 'extractor_args', 'expect',
-            'worker_kind', 'worker_queries', 'worker_payload', 'prefetch', 'key_env', 'auth_header', 'key_in_body')
+            'worker_kind', 'worker_queries', 'worker_payload', 'prefetch', 'key_env', 'auth_header', 'key_in_body', 'key_in_query')
     sub = {k: p[k] for k in keys if k in p}
     if 'body' in sub:
         sub['body'] = sanitize_public_params(sub['body'])
@@ -329,6 +329,11 @@ def _run_http_probe(engine: _Engine, p: dict) -> dict:
             target = data if p['transport'] == 'http_post_form' else body
         target[p['key_in_body']] = token
 
+    query_params = copy.deepcopy(p.get('params')) if p.get('params') is not None else None
+    if token and p.get('key_in_query'):
+        query_params = dict(query_params or {})
+        query_params[p['key_in_query']] = token
+
     method = {'http_get': 'GET', 'http_post_json': 'POST', 'http_post_form': 'POST'}[p['transport']]
     strict = bool(p.get('strict_breaker')) or engine._limit_of(engine._group_of(p, p['url'])) == 1
     max_attempts = 1 if strict or method != 'GET' else int(p.get('max_attempts', 2))
@@ -339,7 +344,7 @@ def _run_http_probe(engine: _Engine, p: dict) -> dict:
     for attempt in range(max_attempts):
         try:
             hs, raw, sha, ct, elapsed, cap_at = engine._http_call(
-                method, url, p, params=p.get('params'), json_body=body, form_data=data,
+                method, url, p, params=query_params, json_body=body, form_data=data,
                 headers=headers, byte_cap=p.get('byte_cap'))
         except BudgetExceeded:
             r = base_result('budget_cap_reached', '达到全局请求预算上限，未发出该请求')
@@ -641,7 +646,8 @@ def _git_commit() -> str:
 def run_batch(registry_path: Path | str = DEFAULT_REG, root_home: Path = HOME,
               max_requests: int | None = None, with_keys: bool = False, sources: str | list | None = None,
               reuse_from: str | None = None, baostock_vendor: Path | None = None,
-              fetch_fn=None, worker_fn=None, sleep_fn=None, clock_fn=None, lock: bool = True) -> dict:
+              fetch_fn=None, worker_fn=None, sleep_fn=None, clock_fn=None, lock: bool = True,
+              dotenv_path: Path | None = None) -> dict:
     registry_path = Path(registry_path)
     registry = load_registry(registry_path)
     validate_registry(registry, registry_path.read_text(encoding='utf-8'))
@@ -679,7 +685,7 @@ def run_batch(registry_path: Path | str = DEFAULT_REG, root_home: Path = HOME,
         'max_requests': max_req, 'requests_made': 0, 'with_keys': bool(with_keys),
         'selected_sources': selected_ids, 'reused_from': reuse_from, 'http_log': [], 'blobs': [],
     }
-    dotenv = ROOT_DIR / '.env'
+    dotenv = Path(dotenv_path) if dotenv_path is not None else (ROOT_DIR / '.env')
     secrets = load_secrets(registry, dotenv)
 
     ctx_cm = writer_lock(root_home) if lock else nullcontext()

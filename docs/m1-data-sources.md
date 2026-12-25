@@ -6,19 +6,19 @@
 
 | 项目 | 内容 |
 |---|---|
-| 最终合并报告批次 | `20261225-220917-10546ca3`（完成于 `2026-12-25T22:11:03+08:00`，离线自检通过） |
-| 合并链批次（本机 gitignored `data/source-probes/` 保留完整原件） | 首批 `20261225-220435-6e2c2c8d`（以及中间批次 `20261225-220435-6e2c2c8d`）+ 最终合并批次 `20261225-220917-10546ca3` |
-| 注册表文件与摘要 | [configs/data-sources.json](../configs/data-sources.json)，`registry_sha256 = e0217bb840a7dde1e8cd29600146c3ea20026a07ec0ea246c1b7822c339ee8ca` |
-| 运行代码基线 commit | `4f94ae098f306cf96bdb548de840d72ad98a47f0`（本轮新增 `ms/probe/` 与文档在该基线之上，提交前另做 Git 扫描） |
+| 最终合并报告批次 | `20261225-223339-5f460aeb`（完成于 `2026-12-25T22:33:46+08:00`，离线自检通过；含 FRED 免费 API key 补测） |
+| 合并链批次（本机 gitignored `data/source-probes/` 保留完整原件） | 免 key 主链：首批 `20261225-215445-a6afbd38` → 中间批 `20261225-220435-6e2c2c8d` → `20261225-220917-10546ca3`；FRED key 补测链：`20261225-222948-0bc156c1`（鉴权排错旁支，复用自 `220917`）与 `20261225-223118-2c419a51`（复用自 `220917`）→ 最终批 `20261225-223339-5f460aeb`（复用自 `223118`） |
+| 注册表文件与摘要 | [configs/data-sources.json](../configs/data-sources.json)，`registry_sha256 = a640dc8452a7b1814175ac0c35918f6e636491d150423eaa5e6ba61d3efc64e9` |
+| 运行代码基线 commit | `b5f0a61566dd3f25d89730b7a46207aab68da8f3`（M1 首轮交付提交；FRED key 补测的 `key_in_query` 支持与注册表修正随后续提交推送） |
 | Python 解释器分工 | 联网 `run` 与 worker 子进程：`py -3.14`（`3.14.6`，含 `akshare==1.18.91`、`py_mini_racer`）；离线 `validate/verify/render` 在 Python 3.14.6 与 3.13.14 均验证通过（仅标准库） |
-| 探测规模 | **38 个来源**（11 个 `survey_only` 纯文档调研源、27 个免费实测/可达性源），**66 个 probe 规格** |
-| HTTP 请求预算与实耗 | 每个批次预算上限均为 **150**（硬顶 220），从未触顶：首批实发 **45** 次 HTTP、中间合并批新增 **10** 次、最终合并批新增 **`7`** 次，合并链累计 **62 次 HTTP 请求**。最终批次内 **42 项为 archive 复用**（保留原 `captured_at`，不重新联网）与 **24 项为 fresh**（含新发出、按预期检出或熔断跳过项）。 |
-| 最终批次 probe 状态分布 | `{"anti_bot_blocked": 1, "circuit_open_skipped": 11, "expected_rejection": 2, "network_error": 3, "ok": 41, "pending_key": 5, "ssl_error": 1, "worker_failed": 2}`（其中 5 个 `pending_key` 为无本地 `.env` 的 FRED API 3 项与 Tushare token 2 项；2 个 `expected_rejection` 为 Tushare 空 token 拒绝码与两融横杠日期格式陷阱拦截） |
+| 探测规模 | **38 个来源**（11 个 `survey_only` 纯文档调研源、27 个免费实测/可达性源），**67 个 probe 规格** |
+| HTTP 请求预算与实耗 | 每个批次预算上限均为 **150**（硬顶 220），从未触顶：免 key 主链累计 **62 次 HTTP**（45+10+7）；最终报告批次的直接祖先链累计 **69 次 HTTP**（再 +3+4），若计入旁支鉴权排错批 `222948` 的 2 次与 `223118` 的 3 次，全部 6 个批次合计 **71 次 HTTP**。最终批次 67 项中 **63 项为 archive 复用**（保留原 `captured_at`，不重新联网）与 **4 项为 fresh**（4 次 fresh 全部为 FRED API 请求）。 |
+| 最终批次 probe 状态分布 | `{"anti_bot_blocked": 1, "circuit_open_skipped": 11, "expected_rejection": 2, "network_error": 3, "ok": 45, "pending_key": 2, "ssl_error": 1, "worker_failed": 2}`（**45 个 `ok` 包含 FRED API 全部 4 项补测成功**；仅剩的 2 个 `pending_key` 为可选未提供的 `TUSHARE_TOKEN`；2 个 `expected_rejection` 为 Tushare 空 token 拒绝码与两融横杠日期格式陷阱拦截） |
 | 网络环境说明 | 本机设有 `HTTP_PROXY`/`HTTPS_PROXY`（本地代理 `127.0.0.1:54128`）。部分域名失败发生在代理隧道建立阶段（下文明确区分"代理出口断连"与"源站限流/拒绝"），全程未关闭 SSL 验证、未绕过代理策略或验证码。 |
 
 - **边界声明**：本轮只做 M1 调研与免费源受控小样本实测，**零付费、未购买任何积分/订阅**。未修改 `ms/quotes/`、`ms/warehouse.py` 等正式库代码与 schema，未写入 `data/quotes/`、`data/raw/`、`data/warehouse/`、`runs/`，未改动 VOL20-v1 登记三文件（`ms/experiment.py`、`docs/protocol.md`、`configs/vol20-v1.json`），封存段未开封。
 - **公开 GitHub 合规**：MS 仓库 `SL-1225-TNW/MS` 为 public。所有原始响应 blob（含 HTML 页面、CSV、JSON、子进程输出）均保存在本机 `.gitignore` 忽略的 `data/source-probes/<批次>/blobs/`，**不进入 Git**。本报告只引用统计量、起止日期、行数、HTTP 状态码、SHA-256 哈希和极短许可/规则文字，不粘贴 ICE/Moody's/CBOE/交易所版权序列。
-- **密钥处理**：`.env` 不存在时不发任何需 key 请求（状态记 `pending_key`）；即使有 key，FRED 用 `Authorization: Bearer` 头、Tushare 用内存 POST body 注入，token 不进 URL；所有原始字节落盘前做 secret 字节替换与重算哈希，离线 `verify` 再次全目录扫描密钥泄漏。
+- **密钥处理**：未配 key 的项不发请求（状态记 `pending_key`）。FRED v1 接口实测**只认 `api_key` URL 查询参数**（`Authorization: Bearer` 在 v1 返回 HTTP 400 `Variable api_key is not set`；Bearer 是 v2 批量接口文档写法），`api_key` 注入在内存 `params` 中进行，落盘 URL 经 `redact_url` 一律把 `api_key` 替换为 `REDACTED`，同时所有响应字节与报错文本落盘前做 secret 字节替换并重算哈希，离线 `verify` 再次全目录扫描密钥值确认零泄漏；Tushare 用内存 POST body 注入。单测通过显式 `dotenv_path` 隔离，**绝不读取真实 `.env`**。
 
 ## 2. 执行摘要与市场边界结论
 
@@ -47,8 +47,9 @@
    - 在方针"零付费优先、免费 key/试用可接受"的约束下，**本轮没有必要购买任何数据**：A 股 ETF 主线数据用免费官方源组合即可覆盖；P1 宏观利率汇率有免费官方渠道。
 4. **信用利差支线（旧项目唯一有苗头的发现）受到免费长历史许可的硬约束**：
    - **ICE BofA 信用利差在 FRED 只剩近 3 年**：FRED 官方系列页 `BAMLH0A0HYM2` 与 `BAMLC0A4CBBB` 注记原文明确写 *"Starting in April 2026, this series will only include 3 years of observations. For more data, go to the source."* 且 ICE 条款规定 *"Top Level Data"* 仅限内部使用、未经事先书面许可不得 publish/distribute/furnish 给第三方。**这意味着旧项目 253 窗口的信用利差研究若原用 ICE 高收益 OAS，今天已经无法从 FRED 免费渠道获取长历史来复现或延长样本**——M1 的价值正在于提前发现了这一点，而不是等回测脚本写出错才发现。
-     - *证据等级诚实声明*：ICE 的 3 年截断与版权限制来自 FRED 官方注记核实（附官方 URL）；本轮本机实时下载 `fred.stlouisfed.org` CSV/文本页时，本机 HTTP 代理对 `fred.stlouisfed.org:443` 的 CONNECT 隧道多次在 15s 超时处主动断开（`ProxyError: RemoteDisconnected`，未到达 FRED 服务器、未收到 FRED 的 HTTP 状态码），独立对 `alfred.stlouisfed.org` 单独测试也同样代理断连。因此下方 `fred_*` 10 个 probe 中只有 2 次首请求拿到 `network_error`、其余因同组熔断记 `circuit_open_skipped`，**ICE 3 年窗口未能在本机 CSV 上复核行数，不能宣称 CSV 实测成功**（在用户正常可访问 stlouisfed.org 的网络环境下重跑 `fred_*` 即可立即验证 CSV 实测起点）。
+     - *证据等级诚实声明*：ICE 的 3 年截断与版权限制来自 FRED 官方注记核实（附官方 URL）；本轮本机实时下载 `fred.stlouisfed.org` CSV/文本页时，本机 HTTP 代理对 `fred.stlouisfed.org:443` 的 CONNECT 隧道多次在 15s 超时处主动断开（`ProxyError: RemoteDisconnected`，未到达 FRED 服务器、未收到 FRED 的 HTTP 状态码），独立对 `alfred.stlouisfed.org` 单独测试也同样代理断连。因此下方 `fred_rates` 与 `fred_moodys` 的网页/CSV 免 key probe 仍受该代理隧道问题影响（2 次首请求拿到 `network_error`、其余因同组熔断记 `circuit_open_skipped`），**ICE 3 年窗口未能在本机 CSV 上复核行数，不能宣称 CSV 实测成功**。但注意区分：**官方 API 主机 `api.stlouisfed.org` 不受此故障影响，带免费 key 实测 4 个请求全部 HTTP 200 成功**（见下条）——说明本机代理是按域名/SNI 路由断开了网页域名隧道，而非封锁全部 FRED 服务。
    - **替代序列 `BAA10Y`（Moody's Baa−10Y 美债利差）**有 40 年日频历史（官方 `1986-01-02` 起，月频 `1953` 起）且 ALFRED 支持 vintage，但两个硬约束：① 序列注记带 **Moody's © 版权**（不可直接公开再分发原始序列）；② **发布滞后**：观测日 D 的数据于 **D+1 16:03 America/Chicago（美中时间）** 更新——冬令时对应**北京时间 D+2 06:00**、夏令时对应 **D+2 05:00**。若在北京时间交易日 D 18:00 做预测决策，只能使用美国 **D−2** 及更早的 `BAA10Y` 观测！此外 `BAA` 是投资级公司债利差，与旧项目的 ICE 高收益 OAS **风险等级口径不同，参数不可直接照搬**。
+     - **带 key 实测落地（`api.stlouisfed.org`）**：`BAA10Y` 通过 `/fred/series/observations` 实测返回 **10,690 行（1986-01-02 ~ 2026-12-23，`count` 一致无截断，446 个 `"."` 缺失值）**，响应 `realtime_start=2026-12-24` 而最新观测日停在 **12-23**——在 12-25 晚间（北京）查询时，12-24 的观测值尚未发布（要到美中部 12-25 16:03 更新），**D+1 发布滞后得到接口级实证**。
    - **美债利率与 VIX**：纯美国国债收益率（财政部日度收益率曲线 / H.15 `DGS10`）属美国政府公共领域数据，版权最干净；本轮美国财政部官方 CSV **实测成功（2026 年 246 行，`2026-01-02`~`2026-12-24`）**，注意最新一行是 12-24 而非 12-25（**12-25 美国圣诞节休市，而 A 股正常交易**）——跨市场节假日错位的现成实例。但国债收益率是利率不是信用利差，国债期限利差也不等于公司债信用利差；`VIXCLS` 为 CBOE 版权序列（历史自 1990-01-02，本轮因同一代理隧道问题未拉到 CSV，仅官方元数据核实）。
    - **境内纳指 QDII ETF 映射绝不能混用净值与场内价**：513100 实测无分红/折算，但近 20 个共同交易日"场内收盘价 / 天天基金单位净值 − 1"的比值 **min / 中位 / max 高达 15.15% / 18.87% / 21.60%**（该比值含场内溢折率及 QDII 交易时段归属差）；对最近 60 个标签日算相关系数，`ret_price[D]` 与官方净值增长率 `equityReturn[D−1]` 的相关系数为 **0.6241**，而与 `equityReturn[D]` 同标签相关系数仅 **0.2080**。结论：用 QDII 做信用利差/海外信号落地时，**信号源与交易标的必须分开**（信号用海外宏观/指数，交易回测用境内 ETF 场内可成交价并计交易成本），且严格对齐海外数据实际发布时刻，不可直接拿净值日期标签对齐。
 5. **数据四问中 Q3（何时可知）与 Q4（是否被修订）证据全部落地到具体数字**：
@@ -56,7 +57,10 @@
    - **Q3 公告披露日缺失实证**：天天基金分红页 `fhsp_510050` 真实表头只有 `['年份', '权益登记日', '除息日', '每10份分红', '分红发放日']`（19 行分红记录，表中日期范围 2006-05-18 起）——**表头没有"公告日期"**（页面其他位置出现该词不等于表里有该列）。持仓明细接口 `FundArchivesDatas`（联接基金 005693）真实表头为 `['序号', '股票代码', '股票名称', '相关资讯', '占净值比例', '持股数（万股）', '持仓市值（万元）']`，**既无公告日期也无披露日期列**，只给出报告期截止日 `report_period_end = 2025-03-31`——完美印证方针"9 月 30 日期末持仓不能在 10 月 1 日使用"的警告，也说明 M2 补公告日期必须接**巨潮/交易所/管理人公告**。
    - **Q3 巨潮时间精度与分页上限实证**：巨潮 `announcementTime` 返回值的北京时间当日秒偏移集合为 **`[0]`**（全部为 `00:00:00.000` 午夜日期级时间戳，不是精确到分钟的披露时刻）；`pageSize=50` 请求实测只返回 **30 行**（总条数 1,571），存在静默分页上限；查询基金 `stock` 参数必须写 `代码,管理人orgId`（如 `159991,jjjl0000060`），只写代码返回 0 条。
    - **Q4 前复权历史漂移的正反双对照实证**：腾讯接口上，510050（区间内多次现金分红）在 2024-12-02~2026-12-25 共 503 个交易日中，前复权价与原始不复权价**有 485 天不同（96.42%）**，首日 `2024-12-02` 原始收盘价 **2.688 元**被前复权改写为 **2.556 元**（差 −0.132 元）；而无分红的黄金 ETF 518880 同区间 **0/503 天不同**（首日 5.872 两边一致）。结论一锤定音：**前复权序列是随每次分红/拆分全历史重算的函数，历史拉取时点不同结果就不同，绝不能作为历史 `available_at` 不变的价格序列直接存库或回测**（正解：只存不复权价与分红/折算事件，按 `known_at` 动态算复权因子）。
-   - **Q4 vintage 渠道**：ALFRED 的 `realtime_start/realtime_end` 与 `vintage_dates`（官方文档已核实参数，本轮 `pending_key`）是免费渠道中少数能直接回答"当时看到哪个版本"的机制；国内宏观（统计局/央行）数据库接口通常只给修订后最新序列（统计局 `/sj/fbrc/` 本轮返回的是指向 `./bnxxfb/` 的 JS 跳转壳而非完整日程表，央行列表页 HTML 可达），M2 必须自己按每次披露落盘不可变快照来积累国内宏观 vintage。
+   - **Q4 ALFRED 历史版本渠道实测（本轮免费 key 4 项全部 `ok`，揭示三个决定性事实）**：
+     1. **版本历史远短于观测历史（`vintage_coverage_start` 盲区）**：`/fred/series/vintagedates`（注意官方路径是 `vintagedates` 无下划线，初写 `/vintage_dates` 实测 404）对 `BAA10Y` 实测返回 **3,027 个版本日期，但最早只到 `2014-01-27`**（最近至 `2026-12-24`）——观测值从 1986 年起有 40 年，而可查的历史版本只覆盖 **2014 年以后约 12 年**！**1986–2014 这约 28 年无法通过 ALFRED 证明当时看到的数值是多少**，长历史回测若直接拿当前修订版当 PIT 数据必须披露这一盲区。
+     2. **真实修订幅度可达 3% 量级，且 `output_type` 决定返回形态**：对 `INDPRO`（美国工业增加值，月度）在 `observation_start=2025-01-01..2025-06-01`、`realtime_start=2025-03-01..2025-12-01` 下传 **`output_type=3`（仅新增与修订）**，实测返回 **6 个观测月、8 个版本日列**：`2025-01-01` 的值从版本日 `2025-03-18` 的 **`103.435`** 经多次修订降至版本日 `2025-11-24` 的 **`100.0647`**（累计下修约 **3.26%**）；`2025-02-01` 从 `104.2062` 降至 `101.0993`。若用今天拉到的最新宏观序列回测 2025 年，就混入了未来数月才修订出来的数值。另外实测确认 **`output_type=2/3` 的 JSON 是稀疏宽表**：每行含 `date` 和若干 `<SERIES_ID>_<vintage_date>` 列（未修订的 vintage 在该行直接缺该键），不能按单一 `value` 字段解析（默认 `output_type=1` 才是 `{"date","value","realtime_start","realtime_end"}` 窄表，且每个观测日只给一个值，宽实时窗口下会压平版本差异）。
+     3. **国内宏观无公开 vintage 接口**：国内宏观（统计局/央行）数据库接口通常只给修订后最新序列（统计局 `/sj/fbrc/` 本轮返回指向 `./bnxxfb/` 的 JS 跳转壳，央行列表页 HTML 可达），M2 必须自己按每次披露落盘不可变快照来积累国内宏观 vintage，并给 ALFRED 数据登记 `vintage_coverage_start` 字段。
 6. **BaoStock 小窗口可用、长历史易卡死，停牌日返回"伪四价零量行"（已实测到行级字段）**：
    - 批次内长历史任务（510050 全历史 + 510500 折算窗口 + 12 月日历）：首轮不加 socket 超时时 180s 子进程超时无返回；第二轮给 worker 加 `socket.setdefaulttimeout(10.0)` 后，`login()` 成功，但 510050 全历史查询在 **31.2s 后返回 BaoStock 自身错误"网络接收错误"**，后两个查询各在 **10.0s** 触发 socket 读超时——长历史连续分页在本机当前网络下不稳定，不能裸奔跑无人值守批量任务。
    - 补充隔离诊断（同一隔离包 `baostock==0.9.4`、8s socket 超时，输出存档于本机 `data/source-probes/_discovery/baostock_small_window.json`，属诊断脚本输出非批次 blob）：login + 两个小窗口 + logout **总计仅 1.992s 全部成功**——近期窗口 `sh.510050`（12-01~12-24）返回 18 行耗时 422ms；份额折算停牌窗口 `sh.510500`（2015-04-10~04-16）返回 5 行耗时 930ms，其中 **`2015-04-13` 与 `2015-04-14` 两行为 OHLC 全部等于 `2.2430`、成交量 `'0'`、成交额 `'0.0000'`、`adjustflag='3'`、`tradestatus='0'`**！
@@ -106,7 +110,7 @@
 | FRED/ALFRED：穆迪 Baa 信用利差（BAA10Y）（fred_moodys） | moodys | free_no_key | 0 元 | 3 项：network_error 1，circuit_open_skipped 2 | — ~ — | True | 禁止 | research_reference |
 | FRED：ICE BofA 高收益债 OAS（BAMLH0A0HYM2）（fred_ice） | ice | free_no_key | 0 元 | 2 项：circuit_open_skipped 2 | — ~ — | partial | 禁止 | not_recommended |
 | FRED：VIX 波动率指数（VIXCLS）（fred_cboe） | cboe | free_no_key | 0 元 | 2 项：circuit_open_skipped 2 | — ~ — | partial | 禁止 | research_reference |
-| FRED API 与 ALFRED 历史版本接口（免费注册 key）（fred_api） | board_gov | free_key | 0 元 | 3 项：pending_key 3 | — ~ — | True | 禁止 | research_reference |
+| FRED API 与 ALFRED 历史版本接口（免费注册 key）（fred_api） | board_gov | free_key | 0 元 | 4 项：ok 4 | 1986-01-02 ~ 2026-12-24 | True | 禁止 | research_reference |
 | 美国财政部官方每日收益率曲线 CSV（us_treasury） | us_treasury | free_no_key | 0 元 | 1 项：ok 1 | 2026-01-02 ~ 2026-12-24 | False | 允许（原始文件仍不入 Git） | primary_candidate |
 | Tushare Pro 免费注册 token（免费积分档）（tushare_free） | tushare | free_key | 0 元 | 3 项：expected_rejection 1，pending_key 2 | — ~ — | False | 禁止 | cross_check_only |
 | Stooq 海外免费日线 CSV（stooq） | stooq | free_no_key | 0 元 | 1 项：anti_bot_blocked 1 | — ~ — | False | 未明确（保守不入 Git） | not_recommended |
@@ -164,7 +168,7 @@
 | sse_official_stats.etf_scale_20261224 | ok | 200 | 25/951 | 2026-12-24~2026-12-24 | 截断/分页上限；archive 复用 | aabc136bde63 | archive 复用自 20261225-215445-a6afbd38（保留原采集时间 2026-12-25T21:54:51+08:00）；archive… |
 | sse_official_stats.margin_sum_20261224 | ok | 200 | 1/1 | 2026-12-24~2026-12-24 | archive 复用 | 440d465b892d | archive 复用自 20261225-215445-a6afbd38（保留原采集时间 2026-12-25T21:54:54+08:00）；archive… |
 | sse_official_stats.margin_sum_20261225 | ok | 200 | 0/0 | —~— | archive 复用 | 0277ee2b0d06 | archive 复用自 20261225-215445-a6afbd38（保留原采集时间 2026-12-25T21:54:56+08:00）；archive… |
-| sse_official_stats.margin_hyphen_trap | expected_rejection | 200 | 0 | —~— | — | 5152abb4083f | 按预期检出并拦截的格式陷阱响应（原状态 envelope/no_data） |
+| sse_official_stats.margin_hyphen_trap | expected_rejection | 200 | 0 | —~— | archive 复用 | 5152abb4083f | 按预期检出并拦截的格式陷阱响应（原状态 envelope/no_data） |
 | szse_official.history_159915 | ok | 200 | 201 | 2026-03-05~2026-12-25 | archive 复用 | 68c334c751bc | archive 复用自 20261225-215445-a6afbd38（保留原采集时间 2026-12-25T21:55:00+08:00）；archive… |
 | szse_official.etf_list_1945 | ok | 200 | 10/786 | 2026-12-24~2026-12-24 | 截断/分页上限；archive 复用 | f8cf5219057d | archive 复用自 20261225-215445-a6afbd38（保留原采集时间 2026-12-25T21:55:02+08:00）；archive… |
 | szse_official.margin_1837_1224 | ok | 200 | 1/1 | 2026-12-24~2026-12-24 | archive 复用 | 3ccbbe56d34e | archive 复用自 20261225-215445-a6afbd38（保留原采集时间 2026-12-25T21:55:04+08:00）；archive… |
@@ -174,12 +178,12 @@
 | csindex_official.info_000990 | ok | 200 | 1 | —~— | archive 复用 | 0782d25d81e2 | archive 复用自 20261225-215445-a6afbd38（保留原采集时间 2026-12-25T21:55:11+08:00）；archive… |
 | cnindex_official.cnindex_399006_2y | ok | 200 | 722 | 2024-01-02~2026-12-24 | 全量深度达标；archive 复用 | b174e68e1818 | archive 复用自 20261225-215445-a6afbd38（保留原采集时间 2026-12-25T21:55:12+08:00）；archive… |
 | cnindex_official.cnindex_399006_full | ok | 200 | 4024 | 2010-06-01~2026-12-24 | 全量深度达标；archive 复用 | 5cff8a0a16d7 | archive 复用自 20261225-215445-a6afbd38（保留原采集时间 2026-12-25T21:55:15+08:00）；archive… |
-| sw_index.sw_released_page | ssl_error | — | 0 | —~— | — | — | SSLError: HTTPSConnectionPool(host='www.swsresearch.com', port=443): Max retrie… |
-| sw_index.sw_api_current | ok | 200 | 1 | —~— | — | 57b2b713253b |  |
-| em_market.em_unadj_510050 | network_error | — | 0 | —~— | — | — | ProxyError: HTTPSConnectionPool(host='push2his.eastmoney.com', port=443): Max r… |
-| em_market.em_qfq_510050 | circuit_open_skipped | — | 0 | —~— | — | — | 同源熔断已触发，未发出请求 |
-| em_market.em_512010_unadj | circuit_open_skipped | — | 0 | —~— | — | — | 同源熔断已触发，未发出请求 |
-| em_market.em_breadth_000001 | circuit_open_skipped | — | 0 | —~— | — | — | 同源熔断已触发，未发出请求 |
+| sw_index.sw_released_page | ssl_error | — | 0 | —~— | archive 复用 | — | SSLError: HTTPSConnectionPool(host='www.swsresearch.com', port=443): Max retrie… |
+| sw_index.sw_api_current | ok | 200 | 1 | —~— | archive 复用 | 57b2b713253b |  |
+| em_market.em_unadj_510050 | network_error | — | 0 | —~— | archive 复用 | — | ProxyError: HTTPSConnectionPool(host='push2his.eastmoney.com', port=443): Max r… |
+| em_market.em_qfq_510050 | circuit_open_skipped | — | 0 | —~— | archive 复用 | — | 同源熔断已触发，未发出请求 |
+| em_market.em_512010_unadj | circuit_open_skipped | — | 0 | —~— | archive 复用 | — | 同源熔断已触发，未发出请求 |
+| em_market.em_breadth_000001 | circuit_open_skipped | — | 0 | —~— | archive 复用 | — | 同源熔断已触发，未发出请求 |
 | em_market.em_fhsp_510050 | ok | 200 | 19 | 表内日期数 57 | archive 复用 | c873787bf6c9 | archive 复用自 20261225-220435-6e2c2c8d（保留原采集时间 2026-12-25T22:04:41+08:00） |
 | em_market.em_nav_518880 | ok | 200 | 3275 | 2013-07-18~2026-12-25 | 全量深度达标；archive 复用 | f48802c28741 | archive 复用自 20261225-215445-a6afbd38（保留原采集时间 2026-12-25T21:55:20+08:00）；archive… |
 | em_market.em_nav_513100 | ok | 200 | 3282 | 2013-04-25~2026-12-24 | archive 复用 | e04c226d7d61 | 场内价/净值近20共同日溢折率 min/中位/max = 15.15%/18.87%/21.60%；archive 复用自 20261225-215445-a… |
@@ -191,10 +195,10 @@
 | tencent_fqkline.qq_510050_raw | ok | 200 | 503 | 2024-12-02~2026-12-25 | 全量深度达标；archive 复用 | 8fedd7cacb40 | archive 复用自 20261225-220435-6e2c2c8d（保留原采集时间 2026-12-25T22:04:44+08:00） |
 | tencent_fqkline.qq_510050_qfq | ok | 200 | 503 | 2024-12-02~2026-12-25 | 全量深度达标；archive 复用 | 0a02dff5c3c9 | 复权对比：485/503 天收盘价不同（首日 参考 2.688 vs 本序列 2.556）；archive 复用自 20261225-220435-6e2c2… |
 | sohu_hq.sohu_399006_3y | ok | 200 | 722 | 2024-01-02~2026-12-24 | 全量深度达标；archive 复用 | 49e4f1539b99 | archive 复用自 20261225-215445-a6afbd38（保留原采集时间 2026-12-25T21:55:32+08:00）；archive… |
-| baostock_free.baostock_kdata_3q | worker_failed | — | 0 | —~— | 截断/分页上限 | 79c6d4841790 | 网络接收错误。 |
+| baostock_free.baostock_kdata_3q | worker_failed | — | 0 | —~— | 截断/分页上限；archive 复用 | 79c6d4841790 | 网络接收错误。 |
 | akshare_wrapper.akshare_meta_sig | ok | — | 5 | —~— | archive 复用 | 0a505e0f01c9 | archive 复用自 20261225-215445-a6afbd38（保留原采集时间 2026-12-25T21:58:32+08:00）；archive… |
 | akshare_wrapper.akshare_pypi_latest | ok | 200 | 1 | —~— | archive 复用 | df786ef055ee | archive 复用自 20261225-215445-a6afbd38（保留原采集时间 2026-12-25T21:58:36+08:00）；archive… |
-| akshare_wrapper.akshare_etf_call | worker_failed | — | 0 | —~— | — | b74fc56ed405 | HTTPSConnectionPool(host='push2his.eastmoney.com', port=443): Max retries excee… |
+| akshare_wrapper.akshare_etf_call | worker_failed | — | 0 | —~— | archive 复用 | b74fc56ed405 | HTTPSConnectionPool(host='push2his.eastmoney.com', port=443): Max retries excee… |
 | sge_gold.sge_daily_1224 | ok | 200 | 17 | 表内日期数 1 | archive 复用 | 507eb49b8573 | archive 复用自 20261225-215445-a6afbd38（保留原采集时间 2026-12-25T21:58:46+08:00）；archive… |
 | sge_gold.sge_range_202612 | ok | 200 | 20 | 表内日期数 2 | archive 复用 | ed6b7fdc3eb0 | archive 复用自 20261225-215445-a6afbd38（保留原采集时间 2026-12-25T21:58:49+08:00）；archive… |
 | cfets_official.cfets_ccpr | ok | 200 | 5/5 | 2025-12-01~2025-12-05 | archive 复用 | ec4cfc0f27dc | archive 复用自 20261225-215445-a6afbd38（保留原采集时间 2026-12-25T21:58:49+08:00）；archive… |
@@ -203,23 +207,24 @@
 | chinabond_official.chinabond_home | ok | 200 | 1 | —~— | archive 复用 | 705f1441699b | archive 复用自 20261225-215445-a6afbd38（保留原采集时间 2026-12-25T21:58:55+08:00）；archive… |
 | stats_gov.stats_release_schedule | ok | 200 | 1 | —~— | archive 复用 | 7afa4dca4288 | archive 复用自 20261225-215445-a6afbd38（保留原采集时间 2026-12-25T21:58:56+08:00）；archive… |
 | pbc_gov.pbc_credit_list | ok | 200 | 1 | 2025-10-31~2026-12-14 | archive 复用 | 0a7d7b915251 | archive 复用自 20261225-215445-a6afbd38（保留原采集时间 2026-12-25T21:58:57+08:00）；archive… |
-| fred_rates.dgs10_csv | network_error | — | 0 | —~— | — | — | ProxyError: HTTPSConnectionPool(host='fred.stlouisfed.org', port=443): Max retr… |
-| fred_rates.dgs10_notes | circuit_open_skipped | — | 0 | —~— | — | — | 同源熔断已触发，未发出请求 |
-| fred_rates.dexchus_csv | circuit_open_skipped | — | 0 | —~— | — | — | 同源熔断已触发，未发出请求 |
-| fred_moodys.baa10y_csv | circuit_open_skipped | — | 0 | —~— | — | — | 同源熔断已触发，未发出请求 |
-| fred_moodys.baa10y_notes | circuit_open_skipped | — | 0 | —~— | — | — | 同源熔断已触发，未发出请求 |
-| fred_moodys.alfred_baa10y_page | network_error | — | 0 | —~— | — | — | ProxyError: HTTPSConnectionPool(host='alfred.stlouisfed.org', port=443): Max re… |
-| fred_ice.ice_hy_csv | circuit_open_skipped | — | 0 | —~— | — | — | 同源熔断已触发，未发出请求 |
-| fred_ice.ice_hy_notes | circuit_open_skipped | — | 0 | —~— | — | — | 同源熔断已触发，未发出请求 |
-| fred_cboe.vix_csv | circuit_open_skipped | — | 0 | —~— | — | — | 同源熔断已触发，未发出请求 |
-| fred_cboe.vix_notes | circuit_open_skipped | — | 0 | —~— | — | — | 同源熔断已触发，未发出请求 |
-| fred_api.fred_obs_baa10y | pending_key | — | 0 | —~— | — | — | 未联网（pending_key）：需在 .env 配置 FRED_API_KEY 后加 --with-keys --sources <source_id> -… |
-| fred_api.fred_vintages_baa10y | pending_key | — | 0 | —~— | — | — | 未联网（pending_key）：需在 .env 配置 FRED_API_KEY 后加 --with-keys --sources <source_id> -… |
-| fred_api.fred_dgs10_vintage_window | pending_key | — | 0 | —~— | — | — | 未联网（pending_key）：需在 .env 配置 FRED_API_KEY 后加 --with-keys --sources <source_id> -… |
+| fred_rates.dgs10_csv | network_error | — | 0 | —~— | archive 复用 | — | ProxyError: HTTPSConnectionPool(host='fred.stlouisfed.org', port=443): Max retr… |
+| fred_rates.dgs10_notes | circuit_open_skipped | — | 0 | —~— | archive 复用 | — | 同源熔断已触发，未发出请求 |
+| fred_rates.dexchus_csv | circuit_open_skipped | — | 0 | —~— | archive 复用 | — | 同源熔断已触发，未发出请求 |
+| fred_moodys.baa10y_csv | circuit_open_skipped | — | 0 | —~— | archive 复用 | — | 同源熔断已触发，未发出请求 |
+| fred_moodys.baa10y_notes | circuit_open_skipped | — | 0 | —~— | archive 复用 | — | 同源熔断已触发，未发出请求 |
+| fred_moodys.alfred_baa10y_page | network_error | — | 0 | —~— | archive 复用 | — | ProxyError: HTTPSConnectionPool(host='alfred.stlouisfed.org', port=443): Max re… |
+| fred_ice.ice_hy_csv | circuit_open_skipped | — | 0 | —~— | archive 复用 | — | 同源熔断已触发，未发出请求 |
+| fred_ice.ice_hy_notes | circuit_open_skipped | — | 0 | —~— | archive 复用 | — | 同源熔断已触发，未发出请求 |
+| fred_cboe.vix_csv | circuit_open_skipped | — | 0 | —~— | archive 复用 | — | 同源熔断已触发，未发出请求 |
+| fred_cboe.vix_notes | circuit_open_skipped | — | 0 | —~— | archive 复用 | — | 同源熔断已触发，未发出请求 |
+| fred_api.fred_obs_baa10y | ok | 200 | 10690/10690 | 1986-01-02~2026-12-23 | 全量深度达标 | 0652f7406d32 |  |
+| fred_api.fred_vintages_baa10y | ok | 200 | 3027 | 2014-01-27~2026-12-24 | — | c337ab15cea1 |  |
+| fred_api.fred_dgs10_vintage_window | ok | 200 | 5 | 2026-01-05~2026-01-09 | — | b0a39b8e5af0 |  |
+| fred_api.fred_indpro_revisions | ok | 200 | 6/6 | 2025-01-01~2025-06-01 | — | 86952402448c |  |
 | us_treasury.treasury_2026_csv | ok | 200 | 246 | 2026-01-02~2026-12-24 | archive 复用 | 55fe5052bd68 | archive 复用自 20261225-215445-a6afbd38（保留原采集时间 2026-12-25T21:59:32+08:00）；archive… |
 | tushare_free.tushare_anon_reject | expected_rejection | 200 | 0 | —~— | archive 复用 | fb791f8d8be3 | archive 复用自 20261225-215445-a6afbd38（保留原采集时间 2026-12-25T21:59:33+08:00）；archive… |
-| tushare_free.tushare_token_index_daily | pending_key | — | 0 | —~— | — | — | 未联网（pending_key）：需在 .env 配置 TUSHARE_TOKEN 后加 --with-keys --sources <source_id> … |
-| tushare_free.tushare_token_fund_daily | pending_key | — | 0 | —~— | — | — | 未联网（pending_key）：需在 .env 配置 TUSHARE_TOKEN 后加 --with-keys --sources <source_id> … |
+| tushare_free.tushare_token_index_daily | pending_key | — | 0 | —~— | archive 复用 | — | 未联网（pending_key）：需在 .env 配置 TUSHARE_TOKEN 后加 --with-keys --sources <source_id> … |
+| tushare_free.tushare_token_fund_daily | pending_key | — | 0 | —~— | archive 复用 | — | 未联网（pending_key）：需在 .env 配置 TUSHARE_TOKEN 后加 --with-keys --sources <source_id> … |
 | stooq.stooq_qqq_csv | anti_bot_blocked | 200 | 0 | —~— | archive 复用 | 9a0648837536 | archive 复用自 20261225-215445-a6afbd38（保留原采集时间 2026-12-25T21:59:35+08:00）；archive… |
 | yahoo_finance.yahoo_qqq_chart | ok | 200 | 247 | 2026-01-02~2026-12-24 | archive 复用 | b594497c9ad4 | archive 复用自 20261225-215445-a6afbd38（保留原采集时间 2026-12-25T21:59:37+08:00）；archive… |
 | cninfo_official.cninfo_etf_ann_5 | ok | 200 | 5/35 | 2026-12-22~2026-12-25 | 截断/分页上限；archive 复用 | 0b94eed6d628 | archive 复用自 20261225-215445-a6afbd38（保留原采集时间 2026-12-25T21:59:37+08:00）；archive… |
@@ -240,11 +245,11 @@
    - 巨潮 `announcementTime` 实测为北京时间 `00:00:00` 的日期级毫秒戳，并非精确盘中发布时间；
    - FRED 序列观测日 D 常在美中/美东时间 D+1 下午才更新（对应北京 D+2 清晨），北京 D 日 18:00 的决策时点绝不能直接用 D 日海外宏观观测。
 4. **Q4 后来有没有被修改过（vintage）**：两库文件/批次层不可变做得很好（原始 blob 哈希、不可覆盖 release、`content_hash`），但单库内主键是 `(ticker, day)`，只存最终一版值，无 `revision_seq`/`superseded_at` 或 as-of 查询。免费渠道中：
-   - **ALFRED**（FRED 配套）原生提供 `realtime_start/realtime_end` 与 `vintage_dates`（本次默认无 key 记 `pending_key`，文档已核实接口参数，可按第 11 节免费补测）；
+   - **ALFRED**（FRED 配套）原生提供 `realtime_start/realtime_end` 与 `vintagedates`（端点无下划线）+ `output_type` 版本查询：本轮免费 key 已实测可用（API 主机 `api.stlouisfed.org` 正常连通），但实测发现 **`BAA10Y` 版本覆盖起点仅 `2014-01-27`**（远晚于 1986 观测起点），且 `output_type=3` 返回稀疏宽表、`INDPRO` 同月值被下修约 3.26%，M2 必须登记 `vintage_coverage_start` 并按版本列逐行入库；
    - **前复权价**（东财 `fqt=1`、腾讯 `qfq`）会随未来分红重写历史价格（上方复权对比实测已给出具体差异比例），属于典型的非 PIT 数据；
    - 中证 `index-perf` 对非交易日起始日返回"休市日日期 + 次交易日复制值"的伪首行（上方样本可见），虽非"修订"但同属静默数据污染。
 
-## 8. M2 本地数据库需求与独立验收清单（本轮只列需求，不实施）
+## 8. M2 本地数据库需求与独立验收清单（M1 制定的 M2 实施基线）
 
 > 原则：不改 `ms/quotes/` 现有 8 表和 VOL20-v1 库结构；M2 另起新库（新 schema 版本），复用不可变原始 blob 归档思想。
 
@@ -282,6 +287,13 @@
 9. **可追溯与离线重建**
    - 原始响应按 SHA-256 存 `blobs/`，manifest 记 `registry_sha256`、代码 commit、脱敏 URL、字节数、`captured_at`；独立审计票数按 `agency` 去重；离线临时目录 rebuild 逐行一致，`PRAGMA integrity_check` 与 `foreign_key_check` 通过。
 
+10. **ALFRED / FRED 专用接入规范（免费 key 实测固化）**
+   - 鉴权与端点：v1 接口 `https://api.stlouisfed.org/fred/...` 必须传 `api_key` 查询参数（严禁明文写入日志/数据库/报告，落盘 URL 一律 `api_key=REDACTED`）；版本日期端点为 `/fred/series/vintagedates`（无下划线）。
+   - 维度区分：`observation_start/end` 过滤数据对应日期，`realtime_start/end` 过滤版本适用期间；**默认 `realtime_start=今天` 只返回当前版本**，回测读取必须走本库 `query_as_of(known_at)`，不得直接拿 API 默认响应当 PIT 数据。
+   - `output_type` 与解析：入库采集用 `output_type=2`（全量版本）或 `3`（增量修订，稀疏宽表列 `<SERIES>_<vintage_date>`，行内某 vintage 列缺失表示该版本未修订该值而非值为空），解析后统一转为 `(series_id, effective_day, revision_seq, value, vintage_day, available_at, captured_at)` 行式存储；禁止用 `output_type=1` 宽 `realtime` 窗口拉取结果充当修订历史，也禁止把 `output_type=4`（仅首发）当最新版。`units` 固定 `lin`（原始水平值），不把 `pch`/`pc1` 等变换结果当原始利率/利差。`value == "."` 存为 NULL 并保留原始标记，严禁填 0。
+   - `vintage_coverage_start` 与精确可用时刻：`sources`/`series_meta` 表按序列记录 `vintagedates` 最小日期（如 `BAA10Y` = `2014-01-27`）；`known_at` 早于 `vintage_coverage_start` 的历史查询必须标注 `vintage_unverified=True`（或拒绝作为严格 PIT 样本）。ALFRED `vintage_date` 是美中部时区的**日期粒度**标签，不等于午夜 00:00 已知：对 `BAA10Y` 这类有官方 `16:03 America/Chicago` 更新规律的序列，用 `zoneinfo`（Windows 若缺 tzdata 则用固定经测试的 UTC−5/UTC−6 偏移表）换算 `available_at = vintage_date 当日 16:03 America/Chicago`（与官方 `Last Updated` 对齐），`availability_basis` 记 `official_release` 或 `conservative_rule`（保守上界取该时刻而非提前）。DGS10 实测窄窗口返回的 `realtime_start=2026-02-02` 对应窗口起始日，不可把窗口起始日误当每条观测的精确发布时间，需用 `vintagedates` 精确到单版本日。
+   - **验收**：`known_at='2026-12-25T05:00:00+08:00'` 查 `BAA10Y` 最新可见观测为 `2026-12-22`（`1.58`），`known_at='2026-12-25T07:00:00+08:00'`（此时美中部 12-24 16:03 已过，对应北京 06:03）可查见 `2026-12-23`（`1.58`）；`INDPRO` `2025-01-01` 在 `known_at` 对应美中部 `2025-03-20` 12:00 返回 `103.435`、在 `2025-12-01` 返回 `100.0647`，两条 vintage 均保留；`"."` 行转为缺失计数且不进入均值计算。
+
 ## 9. 首批候选标的池事前筛选规则（先锁规则，再看收益）
 
 > 防止重演旧项目"496 个行业挑 16 个合格历史"的选择偏差。以下规则为**事前约束**，具体截面日期 T 在 M2 研究登记时写死（例如开发段起点前一个交易日），筛选只用 `available_at <= T` 已知的信息。
@@ -299,34 +311,23 @@
 
 | 验收项 | 验收标准 | 实测结果与命令 | 结论 |
 |---|---|---|---|
-| 1. 注册表与代码测试 | `ms.probe validate` 通过；全套单测通过（原 66 + 新增 ≥24）；WorkBuddy Python 3.13 下 `tests.test_probe` 也通过 | `py -3.14 -X utf8 -m ms.probe validate` 通过（38 来源 / 66 probe）；`py -3.14 -X utf8 -m unittest discover -s tests` 运行 **97** 个测试全部 OK（原 66 + 新增 `tests/test_probe.py` **31** 个）；内置 Python 3.13.14 下 `python -X utf8 -m unittest tests.test_probe` **31 个 OK** | **通过** |
-| 2. 调研覆盖完整与诚实证据 | 商业 doc-only 覆盖 Wind、iFinD、Choice、Tushare 各档/独立权限、JQData、RQData、商业 API（EasyTick/掘金）、QMT/PTrade、商业新闻公告与 ICE 许可共 9 类且有官方 URL+核查日；免费实测覆盖 P0、P1、P2 穿透/公告样本；非 key 源已发出或留诚实失败证据；`pending_key` 单列 | 11 个 `survey_only` 来源全部带官方 URL、证据与 `checked_at=2026-12-25`（另含 pytdx 低优先级不推荐项）；P0（行情/日历/复权/指数/ETF 净值）、P1（宽度/份额/两融/国内利率汇率信用利差/海外利率信用利差 VIX 汇率/黄金/QDII）与 P2（持仓穿透/巨潮公告）均有实测或明确拦截/失败记录。代理断连（EM `push2his`、FRED/ALFRED）、SSL 间歇抖动（申万）、反爬 PoW（Stooq）、BaoStock 长历史超时与短窗口成功诊断均如实写明证据等级，未隐瞒或把未测说成测过。5 项 `pending_key` 单列且给出补测命令 | **通过** |
-| 3. 离线可复现与原文一致 | 双解释器 `verify` 与 `render --check` 退出码 0；`docs/charter.md` 为用户方针逐字原文 | `py -3.14` 与内置 `python`（3.13）下 `verify --batch 20261225-220917-10546ca3 --doc docs/m1-data-sources.md` 与 `render --check` 全部通过；`charter.md` 从对话原文逐字复制（十章齐全、代码块成对），文首元信息明确原文不修改规则 | **通过** |
+| 1. 注册表与代码测试 | `ms.probe validate` 通过；全套单测通过（原 66 + 新增 ≥24）；WorkBuddy Python 3.13 下 `tests.test_probe` 也通过 | `py -3.14 -X utf8 -m ms.probe validate` 通过（38 来源 / 67 probe）；`py -3.14 -X utf8 -m unittest discover -s tests` 运行 **98** 个测试全部 OK（原 66 + 新增 `tests/test_probe.py` **32** 个，含 `key_in_query` 防泄漏与 `.env` 隔离）；内置 Python 3.13.14 下 `python -X utf8 -m unittest tests.test_probe` **32 个 OK** | **通过** |
+| 2. 调研覆盖完整与诚实证据 | 商业 doc-only 覆盖 Wind、iFinD、Choice、Tushare 各档/独立权限、JQData、RQData、商业 API（EasyTick/掘金）、QMT/PTrade、商业新闻公告与 ICE 许可共 9 类且有官方 URL+核查日；免费实测覆盖 P0、P1、P2 穿透/公告样本；非 key 源已发出或留诚实失败证据；`pending_key` 单列 | 11 个 `survey_only` 来源全部带官方 URL、证据与 `checked_at=2026-12-25`（另含 pytdx 低优先级不推荐项）；P0（行情/日历/复权/指数/ETF 净值）、P1（宽度/份额/两融/国内利率汇率信用利差/海外利率信用利差 VIX 汇率/黄金/QDII）与 P2（持仓穿透/巨潮公告）均有实测或明确拦截/失败记录。代理断连（EM `push2his`、FRED/ALFRED）、SSL 间歇抖动（申万）、反爬 PoW（Stooq）、BaoStock 长历史超时与短窗口成功诊断均如实写明证据等级，未隐瞒或把未测说成测过。FRED API 4 项 `pending_key` 已在用户提供免费 key 后补测全部转为 `ok`（`api.stlouisfed.org` 可达），仅剩 Tushare 2 项可选 `pending_key` 单列 | **通过** |
+| 3. 离线可复现与原文一致 | 双解释器 `verify` 与 `render --check` 退出码 0；`docs/charter.md` 为用户方针逐字原文 | `py -3.14` 与内置 `python`（3.13）下 `verify --batch 20261225-223339-5f460aeb --doc docs/m1-data-sources.md` 与 `render --check` 全部通过；`charter.md` 从对话原文逐字复制（十章齐全、代码块成对），文首元信息明确原文不修改规则 | **通过** |
 | 4. 既有资产零改动 | `ms verify`、`ms replay`、`ms.quotes verify` 全过；锁定与正式库代码零修改 | `py -3.14 -X utf8 -m ms verify`、`ms replay`（验证段仍为 52 期 5 事件、Brier 0.099661 vs 0.102066、未通过验证、封存段未评分）与 `ms.quotes verify`（38,634 行）全部通过；`git diff --name-only` 不含任何禁改文件（`ms/experiment.py`、`docs/protocol.md`、`configs/vol20-v1.json`、`ms/run.py`、`ms/warehouse.py`、`ms/sources.py`、`ms/market.py`、`ms/quotes/**`、`docs/sources.md`、`requirements.txt`、`.gitignore`、原测试文件） | **通过** |
 | 5. 公开 GitHub 卫生与密钥安全 | `git ls-files` 无 `data/`、`runs/`、`.env`、`*.sqlite*`、探测 `blobs/`；待提交文件无密钥值与 token 串；新文档相对链接有效 | 提交前脚本扫描全部 `git ls-files` 与显式暂存文件：0 个数据/缓存/原始 blob 路径；对当前环境变量（长度 ≥8 的 `*_API_KEY`/`*_TOKEN` 等）及 `token=`/`api_key=` 模式扫描 0 命中；新文档内指向仓库文件的相对链接全部存在（本机 `data/` 路径均以行内代码形式说明而非链接） | **通过** |
 | 6. 里程碑验收结论与下一步 | 明确给出能研究什么、不能研究什么及 M2 前置清单 | 第 2 节给出四项市场边界与候选池事前规则，第 8 节给出 9 组可测试的 M2 验收清单；**M1 通过验收，可以进入 M2（PIT 元数据底座 + 行业/黄金 ETF 补数包）登记实施** | **通过** |
 
-## 11. 免费 Key 后补指南（不补也能完成本轮 M1）
+## 11. 免费 Key 补测状态与可选后续补测
 
-本次运行未配置 `.env`，因此 `fred_api`（3 项 ALFRED 版本查询）与 `tushare_free` 的 2 个 token 探测项共 5 项为 `pending_key`（另有 Tushare 匿名拒绝码实测不需要 key、已直接执行）。这些项不计为数据隐藏或失败隐瞒。若你希望补测 ALFRED 历史修订版本与 Tushare 免费档权限：
-
-1. **免费申请 key**（无需付费）：
-   - FRED API key（免费）：登录 `https://fredaccount.stlouisfed.org` 后按 `https://fred.stlouisfed.org/docs/api/api_key.html` 申请。
-   - Tushare token（可选，免费注册）：`https://tushare.pro` 注册后在个人中心获取 token（免费积分档本身调不动 `fund_daily` 也是预期内证据）。
-2. **写入本地 `.env`**（项目根目录 `C:\Users\22079\Desktop\MS\.env`，已被 `.gitignore` 忽略，切勿提交或贴到对话/报告里）：
-
-```dotenv
-FRED_API_KEY=在此填入你在FRED官网免费申请的key
-TUSHARE_TOKEN=在此填入你的Tushare token（可选）
-```
-
-3. **合并补测为一个新批次并重渲染报告**（保留主批次已验证缓存及原采集时间，仅真正请求 key 相关项）：
+- **FRED API key（已配置并完成补测）**：用户提供的免费 FRED API key 已保存在本机 gitignored 的 `.env`（`FRED_API_KEY=...`），从未写入 Git、报告或 manifest。补测合并批次 **`20261225-223339-5f460aeb`** 中 `fred_api` 的 4 个 probe 全部 `ok`（详见第 2、5、8 节的 ALFRED 实测结论）。安全提醒：API key 属于凭证，今后请勿在公开聊天、Issue 或截图中明文发送；如怀疑泄露，可在 `https://fredaccount.stlouisfed.org` 后台免费重置。
+- **Tushare token（可选，不影响 M1 验收）**：仍有 `tushare_free` 的 2 个带 token 探测项为 `pending_key`（免费 120 积分档本身调不动 `fund_daily` 等付费接口，预期结果为权限拒绝而非数据可用）。如后续要补测：在 `.env` 追加 `TUSHARE_TOKEN=...` 后运行：
 
 ```powershell
-py -3.14 -X utf8 -m ms.probe run --with-keys --sources fred_api,tushare_free --reuse-from <主批次号> --max-requests 150
+py -3.14 -X utf8 -m ms.probe run --with-keys --sources tushare_free --reuse-from 20261225-223339-5f460aeb --max-requests 150
 py -3.14 -X utf8 -m ms.probe render --batch <新批次号> --doc docs/m1-data-sources.md
 py -3.14 -X utf8 -m ms.probe verify --batch <新批次号> --doc docs/m1-data-sources.md
 python -X utf8 -m ms.probe verify --batch <新批次号> --doc docs/m1-data-sources.md
 ```
 
-> 注意：`--reuse-from` 的规格哈希只认当前 `configs/data-sources.json` 中完全一致的 probe 规格，且会离线核对旧批次原始 blob 的 SHA-256；复用项在表格中标 `archive` 并保留原 `captured_at`，不会伪装成本轮新下载。
+> 注意：`--reuse-from` 按当前注册表逐条比对 `spec_sha256` 并离线核对旧批次原始 blob 的 SHA-256；规格未变的非选中项（或已 `ok` 的免 key 项）以 `archive` 带入新批次并保留原 `captured_at`。带 `--with-keys` 时，选中源中声明 `key_env` 的 probe 会重新实发请求以取得该 key 的真实权限证据。FRED 网页/CSV 主机（`fred.stlouisfed.org` / `alfred.stlouisfed.org`）在本机代理下仍断连，免 key CSV 项需在可直连该域名的网络下另跑；API 主机 `api.stlouisfed.org` 在本机已正常连通。

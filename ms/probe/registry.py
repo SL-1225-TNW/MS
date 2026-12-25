@@ -145,6 +145,11 @@ def validate_registry(reg: dict, raw_text: str = '', secrets: dict | None = None
             ke = p.get('key_env')
             if ke is not None and not ENV_RE.match(str(ke)):
                 raise ValueError(f'{sid}.{pid} key_env 非法')
+            kq = p.get('key_in_query')
+            if kq is not None and (not isinstance(kq, str) or not re.fullmatch(r'[A-Za-z_][A-Za-z0-9_]{0,31}', kq)):
+                raise ValueError(f'{sid}.{pid} key_in_query 非法')
+            if kq and p.get('auth_header'):
+                raise ValueError(f'{sid}.{pid} 不可同时指定 key_in_query 与 auth_header')
 
     if raw_text:
         for m in HEX_TOKEN_RE.findall(raw_text):
