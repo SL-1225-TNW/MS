@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none';style-src 'unsafe-inline';script-src 'unsafe-inline';img-src data:">
+<title>MS 量化 · 行情中心</title>
+<style>/*STYLE*/</style>
+</head>
+<body>
+<header class="wrap mast">
+  <a href="#market" class="brand" aria-label="MS 量化行情首页"><svg viewBox="0 0 44 40" width="44" height="40" aria-hidden="true"><path fill="#084485" d="M3 36V23l8-5v18zm12 0V16l8 4v16zm12 0V19l8-8v25z"/><path fill="#ed711e" d="M2 16 13 7l9 5 10-9-4-2 14-1-1 14-4-5-14 11-9-6-12 7z"/></svg><strong>MS<span>量化</span></strong><i></i><b>行情中心</b></a>
+  <div class="finder"><form id="lookup"><input id="search" type="search" autocomplete="off" spellcheck="false" aria-label="查询证券" placeholder="输入代码、名称或拼音首字母"><button title="搜索" aria-label="搜索"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><circle cx="10" cy="10" r="7"/><path d="M15 15l6 6"/></svg></button></form><div id="results" hidden></div></div>
+  <div class="stamp"><span class="clock"></span><span id="dateStamp"></span><button data-do="help" class="text">如何更新</button></div>
+</header>
+<nav><div class="wrap menu">
+<a href="#market">行情中心</a><a href="#compare">走势对比</a><a href="#history">历史行情</a><a href="#quality">数据核对</a><a href="../vol20-v1/report.html">实验复盘</a>
+<button class="export" data-do="download"><svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M10 2v10m-4-4 4 4 4-4M3 12v5h14v-5"/></svg>导出行情</button>
+</div></nav>
+<main class="wrap">
+<noscript>请启用 JavaScript 查看本机离线行情。</noscript>
+<div id="strip"></div>
+<div id="screen"></div>
+<footer><div><b>MS 量化</b>　日线数据仅供研究，非实时行情。历史资料可能有修订。</div><span id="foot"></span></footer>
+</main>
+<dialog id="modal"><div class="bar"><h2 id="mt"></h2><button id="dismiss" aria-label="关闭">×</button></div><div id="content"></div></dialog>
+<script>const DB=/*DATA*/;
+/*SCRIPT*/</script>
+</body>
+</html>

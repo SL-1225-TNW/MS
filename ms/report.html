@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:">
+<title>实验复盘 · MS 量化</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#142943;--muted:#54677e;--paper:#f3f6fa;--line:#d2dce9;--teal:#1354a2;--rust:#bd5015;--white:#fff}
+body{margin:0;color:var(--ink);background:var(--paper);font:15px/1.65 "Segoe UI","Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
+header,footer,.row,nav,.brand,.tabs{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+header,.row,footer{justify-content:space-between}
+header,main,footer{width:min(1110px,92%);margin:auto}
+header{padding:19px 0;border-bottom:1px solid #cad6d2}
+.brand{font-size:18px;font-weight:700;gap:10px}
+.mark{display:grid;place-items:center;background:#113c3b;width:35px;height:35px;border-radius:10px}
+nav{gap:24px} a{color:var(--teal);text-underline-offset:4px}nav a{text-decoration:none;color:var(--ink);font-size:14px}
+nav a:hover{text-decoration:underline}
+small,.hint,footer{font-size:13px;color:var(--muted)}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(26px,3.5vw,42px);line-height:1.3;letter-spacing:-1px;margin:9px 0 13px}h2{font-size:21px}
+h3{font-size:16px}section{margin:20px 0;scroll-margin:16px}
+.hero{display:grid;grid-template-columns:1fr auto;align-items:center;gap:24px;margin:36px 0 24px}
+.kicker{letter-spacing:1.2px;font-weight:650;color:var(--teal);font-size:13px}
+.pill{display:inline-block;font-size:13px;padding:4px 11px;border-radius:20px;background:#fce9da;color:#923d23;font-weight:600}
+.good{color:#134e99;background:#e6f0ff}
+.tabs{gap:3px;background:#ebf2fb;border-radius:10px;padding:4px;width:fit-content}
+button,select{font:inherit;color:inherit;cursor:pointer;border:0;border-radius:7px;font-size:14px;padding:6px 14px;background:transparent}
+button[aria-pressed=true],select{background:white;box-shadow:0 1px 4px #1634341c}
+button:focus-visible,a:focus-visible,select:focus-visible{outline:3px solid #007a9a;outline-offset:2px}
+.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.card,.metrics article{border:1px solid var(--line);background:white;border-radius:15px;padding:23px 25px;min-width:0}
+.metrics article{padding:18px 20px}
+.metrics strong{display:block;font-size:30px;letter-spacing:-1px;line-height:1.45;margin:4px 0}
+.pos{color:var(--teal)}.neg{color:var(--rust)}
+.legend{display:flex;gap:14px;flex-wrap:wrap;color:var(--muted);font-size:13px;align-items:center}
+.dot{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px}
+#chart{width:100%;height:255px;display:block;margin-top:12px;overflow:visible}
+#chart rect[data-index]{cursor:pointer}#chart rect[data-index]:hover{fill:#1838331c}
+.readout{background:#eff5fd;border-radius:9px;display:flex;flex-wrap:wrap;gap:6px 25px;padding:11px 15px;align-items:center;font-size:14px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.track{height:12px;border-radius:5px;background:#eff1ee;overflow:hidden;margin:6px 0 13px}
+.fill{background:var(--teal);height:100%;border-radius:5px}
+.label{margin:14px 0 4px}
+.line{border-top:1px solid var(--line);margin:16px 0}
+.big{font-size:24px;font-weight:650}
+.scroll{overflow:auto;max-height:420px;margin-top:16px}
+table{width:100%;border-collapse:separate;border-spacing:0;font-size:14px;white-space:nowrap;text-align:right}
+td,th{padding:9px 12px;border-bottom:1px solid #e6ebe7}
+td:first-child,th:first-child{text-align:left}
+th{position:sticky;top:0;z-index:1;color:var(--muted);background:#f0f5fb;font-weight:550}
+tbody tr:hover{background:#fff5e5}
+details{margin-top:14px}summary{cursor:pointer;font-weight:600;color:var(--teal)}
+.timeline{display:flex;gap:3px;margin:18px 0 10px}
+.timeline span{height:11px;background:#a3bcdf;border-radius:3px}.timeline span:nth-child(2){background:#1354a2}
+.timeline span:last-child{background:repeating-linear-gradient(120deg,#d6dedb 0 4px,#e9eeec 4px 8px)}
+code{word-break:break-all;font-size:12px}
+footer{padding:4px 0 32px}
+@media(max-width:800px){.two,.hero{grid-template-columns:1fr}.metrics{grid-template-columns:repeat(2,1fr);gap:8px}.hero{margin:24px 0 16px;gap:12px}.card{padding:18px 14px}.metrics article{padding:13px}.metrics strong{font-size:24px}nav{gap:14px}header{gap:8px}nav a{font-size:13px}.readout{gap:4px 13px}.legend{gap:8px}.row{gap:8px}section{margin:14px 0}h2{font-size:19px}}
+@media(max-width:480px){.metrics strong{font-size:22px}.card{border-radius:12px}.metrics article small{font-size:12px}header{padding:14px 0}.brand{font-size:16px}.mark{width:29px;height:29px}nav{gap:10px}}
+@media print{nav,.tabs,.scroll,select,.legend a{display:none}.card,.metrics article{break-inside:avoid}*{print-color-adjust:exact}body{background:white}}
+h1,#summary,#chartNote{text-wrap:balance}
+@media(max-width:480px){#summary{font-size:14px}.hero{gap:14px}h1{max-width:320px}}
+
+header,main,footer{width:min(1400px,96%)}
+body{font:14px/1.65 Arial,"Microsoft YaHei",sans-serif;background:linear-gradient(white 0 68px,#f3f6fa 68px)}
+header{padding:0;border:0;min-height:68px}
+.brand{gap:8px;text-decoration:none;color:#123f79}.brand strong{font:bold italic 30px Arial;letter-spacing:-1.4px}.brand strong span{font:700 24px "Microsoft YaHei",sans-serif;letter-spacing:0;margin-left:6px}.brand i{height:24px;border-left:1px solid #bec9d7;margin:0 5px}.brand b{font-size:20px;font-weight:500;letter-spacing:1px}
+.mainmenu{background:#103f7c;border-bottom:3px solid #ea791d;display:flex;padding:0 max(2%,(100% - 1400px)/2);overflow:auto}
+.mainmenu a{color:white;text-decoration:none;letter-spacing:1px;white-space:nowrap;padding:9px 29px;font-size:15px}.mainmenu a:hover{background:#225b9e}.mainmenu a:last-child{background:#df6413;font-weight:bold}
+.card,.metrics article,.readout,.tabs,.pill,.track,.fill,button,select{border-radius:1px}
+.hero{margin:15px 0 12px;padding:15px 18px;background:white;border:1px solid var(--line)}
+h1{font-size:24px;letter-spacing:0;margin:4px 0 8px}h2{font-size:17px;color:#143661;padding-left:10px;border-left:3px solid #ed711c;line-height:1.2}
+section{margin:12px 0}.card{padding:17px 18px}.two{gap:12px}.metrics article{padding:12px 17px}.metrics strong{font-size:25px}.pill{padding:2px 9px}.tabs{gap:0;padding:0;border:1px solid #bccde1}button[aria-pressed=true]{background:#14559f;color:white;box-shadow:none}select{box-shadow:none;border:1px solid #b9cade}
+@media(max-width:680px){header{min-height:55px;justify-content:center}.brand svg{width:30px}.brand strong{font-size:22px}.brand strong span,.brand b{font-size:18px}nav{display:none}.mainmenu{padding:0;justify-content:space-between}.mainmenu a{font-size:13px;padding:9px max(6px,2vw);letter-spacing:0}.hero,.card,.metrics article{padding:12px 10px}h1{font-size:21px}.metrics strong{font-size:22px}.metrics,.two{gap:7px}}
+</style>
+<header>
+  <a href="../market/index.html" class="brand" aria-label="MS 量化行情首页"><svg viewBox="0 0 44 40" width="44" height="40" aria-hidden="true"><path fill="#084485" d="M3 36V23l8-5v18zm12 0V16l8 4v16zm12 0V19l8-8v25z"/><path fill="#ed711e" d="M2 16 13 7l9 5 10-9-4-2 14-1-1 14-4-5-14 11-9-6-12 7z"/></svg><strong>MS<span>量化</span></strong><i></i><b>实验复盘</b></a>
+<nav><a href="#exp">实验</a><a href="#review">逐期复盘</a><a href="#data">数据质量</a><a href="#method">方法</a></nav>
+</header>
+<div class="mainmenu"><a href="../market/index.html#market">行情中心</a><a href="../market/index.html#compare">走势对比</a><a href="../market/index.html#history">历史行情</a><a href="../market/index.html#quality">数据核对</a><a href="#exp">实验复盘</a></div>
+<main>
+<noscript>请在浏览器中启用 JavaScript 查看离线报告。</noscript>
+<section class="hero" id="exp">
+<div><div class="kicker">510050　/　华夏上证 50 ETF　·　VOL20 V1</div>
+<h1><span style="white-space:nowrap">高波动能预警</span><wbr><span style="white-space:nowrap">未来 20 日大跌吗？</span></h1>
+<div class="row" style="justify-content:flex-start"><span id="badge" class="pill"></span><p id="summary"></p></div></div>
+<div class="tabs" aria-label="研究区间"><button id="validation" aria-pressed="true">验证段</button><button id="development" aria-pressed="false">开发段</button></div>
+</section>
+<section class="metrics" id="stats" aria-live="polite"></section>
+<section class="card">
+<div class="row"><h2>每个窗口的最低收盘回报</h2>
+<div class="legend"><span><i class="dot" style="background:#1354a2"></i>高波动</span><span><i class="dot" style="background:#9eb9da"></i>普通</span><span><i class="dot" style="background:#d35b18;border-radius:10px"></i>触及 −8%</span></div></div>
+<p class="hint" id="chartNote"></p>
+<svg id="chart" role="group" aria-label="按左右键查看相邻窗口" tabindex="0"></svg>
+<div id="readout" class="readout" aria-live="polite"></div>
+</section>
+<section class="two">
+<div class="card"><h2>哪组更常发生下探？</h2><div id="groups"></div><p class="hint">以观察日收盘为起点，未来 20 日中至少一次收盘含息回报 ≤ −8% 就计为一次事件。</p></div>
+<div class="card"><h2>概率预测与基线</h2><div id="scores"></div><p id="reason" class="hint"></p></div>
+</section>
+<section class="card" id="review">
+<div class="row"><h2>逐期复盘 <small id="count"></small></h2>
+<div class="legend"><select id="filter" aria-label="筛选窗口"><option>全部窗口</option><option>命中</option><option>误报</option><option>漏报</option><option>正确排除</option></select>
+<a href="evidence/windows.csv" download>全部明细 CSV</a></div></div>
+<div class="scroll"><table><thead><tr><th>观察日</th><th>到期日</th><th>波动分位</th><th>风险组</th><th>基线概率</th><th>模型概率</th><th>最低回报</th><th>结果</th></tr></thead><tbody id="rows"></tbody></table></div>
+<p class="hint" style="margin-top:10px">上方筛选只影响表格。CSV 同时包含开发段、验证段和不计分的预热窗口。</p>
+</section>
+<section id="data" class="card">
+<div class="row"><h2>行情覆盖与核对</h2><span class="pill good">两源一致检查通过</span></div>
+<p id="quality" style="margin:12px 0"></p>
+<div class="readout" id="sensitivity"></div>
+<div class="scroll"><table><thead><tr><th>行情源</th><th>可用交易日</th><th>缺失或已排除</th><th>最长连续缺口</th></tr></thead><tbody id="feeds"></tbody></table></div>
+<div class="row" style="margin:12px 0"><p class="hint">比较同一日完整开高低收。分红按除息日计入，成交额未用于模型。</p><a href="differences.csv" download>分歧记录 CSV</a></div>
+<details><summary>按年份查看覆盖率</summary><div class="scroll"><table><thead><tr><th>年份</th><th>交易日</th><th>有效</th><th>覆盖率</th><th>存在报价分歧</th></tr></thead><tbody id="annual"></tbody></table></div></details>
+</section>
+<section class="card" id="method">
+<h2>实验边界</h2><div id="timeline" class="timeline"></div><div id="periods" class="row"></div>
+<div class="line"></div><p>当日 20 日收益波动率达到之前 252 个波动率的第 80 分位时列入高波动组。每隔 20 个交易日观察一次。基线使用所有已到期窗口，模型只用对应组的已到期窗口，均做加一平滑。</p>
+<p style="margin-top:10px">当日数据假设在北京时间 18 时可用，历史回补版本可能有事后修订。除息日收盘假设再投资。封存段只核对行情，不作预测评分。这项研究没有模拟交易、滑点或手续费。</p>
+<details><summary>查看登记与复算说明</summary><div id="meta"></div><a href="registration.json">实验登记</a>　<a href="evidence/results.json">评分记录</a></details>
+</section>
+</main>
+<footer><span>MS 量化　/　历史实验 · 不构成交易建议</span><a href="#exp">回到顶部 ↑</a></footer>
+<script>
+const D=/*PAYLOAD*/;
+const $=id=>document.getElementById(id),pct=x=>(100*x).toFixed(1)+'%',num=x=>x.toFixed(5),sep=x=>x.toLocaleString('en-US');
+const risk=x=>x.high?'高波动':'普通',kind=x=>x.high?(x.event?'命中':'误报'):(x.event?'漏报':'正确排除');
+const color=x=>x.high?'#1354a2':'#9eb9da',cell=x=>'<td>'+x+'</td>',tr=a=>'<tr>'+a.map(cell).join('')+'</tr>';
+let list=[],chosen=0;
+function inspect(i){
+ chosen=Math.max(0,Math.min(i,list.length-1));const x=list[chosen];
+ $('readout').innerHTML='<b>'+x.day+' → '+x.maturity+'</b><span>'+risk(x)+' · 分位 '+pct(x.percentile)+'</span><span>模型概率 '+pct(x.model)+'</span><span>最低回报 '+pct(x.worst)+'</span><b class="'+(x.event!==Number(x.high)?'neg':'pos')+'">'+kind(x)+'</b>';
+ const box=$('cursor');if(box)box.setAttribute('x',Number(box.dataset.left)+chosen*Number(box.dataset.step));
+}
+function chart(){
+ const svg=$('chart'),w=svg.getBoundingClientRect().width,l=45,step=(w-l-4)/list.length;
+ const min=Math.min(-.12,Math.floor(Math.min(...list.map(x=>x.worst))/.04)*.04);
+ const max=Math.max(.04,Math.ceil(Math.max(...list.map(x=>x.worst))/.04)*.04);
+ const y=v=>10+(max-v)/(max-min)*211;
+ let html='<rect id="cursor" y="8" height="216" width="'+step+'" data-left="'+l+'" data-step="'+step+'" fill="#edf5ff"/>';
+ for(let n=Math.round(min*100);n<=Math.round(max*100);n+=min<-.24?8:4){
+ if(n===-8)continue;
+ html+='<path d="M'+l+' '+y(n/100)+' H'+w+'" stroke="'+(n===0?'#809397':'#edf0ee')+'"/><text x="1" y="'+(y(n/100)+4)+'" fill="#587076" font-size="11">'+n+'%</text>';
+ }
+ html+='<path stroke="#bc5431" stroke-dasharray="4 4" d="M'+l+' '+y(-.08)+' H'+w+'"/><text x="1" y="'+(y(-.08)+4)+'" fill="#bd5015" font-size="11">−8%</text>';
+ let last=-99;
+ list.forEach((r,i)=>{
+ const x=l+step*i,s=step*.72;
+ html+='<rect x="'+(x+.14*step)+'" y="'+Math.min(y(0),y(r.worst))+'" width="'+s+'" height="'+Math.max(1,Math.abs(y(0)-y(r.worst)))+'" rx="1" fill="'+color(r)+'"/>';
+ if(r.event)html+='<circle cx="'+(x+step*.5)+'" cy="'+y(r.worst)+'" r="'+Math.min(3.5,step*.5)+'" fill="#d35b18"/>';
+ if(x-last>(w<500?69:90)&&x<w-49){html+='<text x="'+x+'" y="245" font-size="11" fill="#54677e">'+r.day.slice(0,7)+'</text>';last=x}
+ html+='<rect data-index="'+i+'" x="'+x+'" y="0" height="226" width="'+step+'" fill="transparent"/>';
+ });
+ svg.innerHTML=html;inspect(chosen);
+}
+function table(){
+ const sel=$('filter'),data=list.filter(x=>!sel.selectedIndex||kind(x)===sel.value);
+ $('rows').innerHTML=data.map(x=>tr([x.day,x.maturity,pct(x.percentile),risk(x),pct(x.base),pct(x.model),pct(x.worst),kind(x)])).join('')||'<tr><td colspan="8">没有符合条件的窗口</td></tr>';
+ $('count').textContent=' · '+data.length+' 期';
+}
+function select(stage){
+ const z=D.r[stage],valid=stage==='validation';
+ for(const name of ['validation','development'])$(name).setAttribute('aria-pressed',stage===name);
+ list=D.rows.filter(x=>x.stage===stage);chosen=Math.max(0,list.findIndex(x=>x.event));
+ $('filter').selectedIndex=0;
+ $('badge').textContent=valid?(z.passed?'通过验证':'未通过验证'):'开发段观察';
+ $('badge').className='pill'+(valid&&!z.passed?'':' good');
+ $('summary').textContent=(valid?'验证段':'开发段')+'的 '+z.events+' 次下探中，高波动规则识别 '+z.tp+' 次，漏掉 '+z.fn+' 次。';
+ const stat=(k,v,t,cls='')=>'<article><small>'+k+'</small><strong class="'+cls+'">'+v+'</strong><small>'+t+'</small></article>';
+ $('stats').innerHTML=stat('有效窗口',z.n,'每期 20 个交易日')+stat('下探发生率',pct(z.events/z.n),z.events+' 次触及阈值')+stat('高波动组命中率',z.high?pct(z.tp/z.high):'—',z.high+' 次预警 · '+z.fp+' 次误报')+stat('Brier 改善',num(z.gain),'正值代表优于基线',z.gain>0?'pos':'neg');
+ $('chartNote').textContent=z.first+' 至 '+z.last+'　·　点击柱形或聚焦后按左右键查看';
+ const bar=(s,n,k,c)=>'<div class="row label"><span>'+s+' · '+n+' / '+k+'</span><b>'+(k?pct(n/k):'—')+'</b></div><div class="track"><div class="fill" style="width:'+(k?pct(n/k):0)+';background:'+c+'"></div></div>';
+ $('groups').innerHTML=bar('高波动组',z.tp,z.high,'#1354a2')+bar('普通组',z.fn,z.n-z.high,'#9eb9da');
+ $('scores').innerHTML='<div class="row label"><span>历史发生率基线</span><b>'+num(z.base_brier)+'</b></div><div class="row"><span>波动分组模型</span><b>'+num(z.model_brier)+'</b></div><div class="line"></div><p>改善的 95% 区间　'+(z.ci?z.ci.map(num).join(' 至 '):'样本不足')+'</p>';
+ $('reason').textContent='Brier 分数越低越好。'+z.reasons.join('，')+(z.reasons.length?'。':'');
+ table();chart()
+}
+$('validation').onclick=()=>select('validation');$('development').onclick=()=>select('development');
+$('filter').onchange=table;
+$('chart').onclick=e=>{if(e.target.hasAttribute('data-index'))inspect(+e.target.dataset.index)};
+$('chart').onkeydown=e=>{if(['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();inspect(chosen+(e.key==='ArrowLeft'?-1:1))}};
+window.addEventListener('resize',chart);
+const Q=D.q,P=D.r.partitions;
+$('quality').textContent=sep(Q.calendar.expected)+' 个交易日全部取得至少两个一致报价。有效来源之间有 '+Q.price_differences+' 天存在价格分歧，按完整开高低收多数取值。另有 '+Q.amount_warnings+' 天成交额差异超过万分之一。核对分红 '+Q.dividends+' 次。';
+$('quality').textContent+=' 腾讯行情排除 '+D.excluded+' 条异常记录，另有 '+(Q.sources.qq.missing.length-D.excluded)+' 天未返回。';
+$('sensitivity').innerHTML='<b>换用单一收盘价来源，验证结果有变化吗？</b>'+D.sensitivity.feeds.map(x=>{
+ const feed=x.feed==='em'?'东方财富':'新浪财经';
+ return '<span>'+feed+'　'+(x.status==='ok'?('事件改变 '+x.changed_events+' 期，分组改变 '+x.changed_groups+' 期，概率改变 '+x.changed_probabilities+' 期。'):'数据不完整，未复算。')+'</span>';
+}).join('')+'<a href="sensitivity.json">事后复核明细</a>';
+$('feeds').innerHTML=Object.entries(Q.sources).map(([k,x])=>tr([{sina:'新浪财经',em:'东方财富',qq:'腾讯行情'}[k],sep(x.valid),x.missing.length,x.max_gap])).join('');
+$('annual').innerHTML=Object.entries(Q.years).map(([yr,x])=>tr([yr,x.expected,x.valid,pct(x.valid/x.expected),x.differences])).join('');
+for(const k of ['development','validation','sealed']){
+ const p=P[k];$('timeline').innerHTML+='<span style="flex:'+p.sessions+'"></span>';
+ $('periods').innerHTML+='<div><b>'+({development:'开发段',validation:'验证段',sealed:'封存段 · 未评分'}[k])+'</b><br><small>'+p.first+' 至 '+p.last+'</small></div>';
+}
+$('meta').innerHTML='<p>登记时间 '+D.timestamp+'　·　快照 '+Q.snapshot+'</p><p>复算 '+D.verified+' 个窗口，含预热 '+D.r.warmup_windows+' 个。丢弃跨界观察日 '+D.r.purged.join('、')+'。改善区间按 4 窗口循环时间块抽样 5,000 次估计。</p><p>输入 SHA-256　<code>'+D.spec.input_sha256+'</code></p>';
+select('validation');
+</script>
+</html>

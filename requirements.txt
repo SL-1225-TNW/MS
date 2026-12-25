@@ -1,0 +1,3 @@
+requests==2.34.2
+akshare==1.18.91
+mini-racer==0.14.1

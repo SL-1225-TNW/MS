@@ -1,0 +1,19 @@
+{
+  "id": "vol20-v1",
+  "symbol": "510050",
+  "exchange": "XSHG",
+  "start": "2005-02-23",
+  "end": "2026-12-24",
+  "lookback": 20,
+  "reference": 252,
+  "horizon": 20,
+  "high_quantile": 0.8,
+  "event_return": -0.08,
+  "split_percent": [60, 20, 20],
+  "seed": 20261225,
+  "block_windows": 4,
+  "replicates": 5000,
+  "min_events": 5,
+  "min_per_group": 5,
+  "min_history": 12
+}

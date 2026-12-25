@@ -1,0 +1,15 @@
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+.ruff_cache/
+data/
+runs/
+*.db*
+*.sqlite*
+.env
+*.log
+.coverage
+.playwright-cli/
+output/playwright/
+.workbuddy/
