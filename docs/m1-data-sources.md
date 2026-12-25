@@ -252,6 +252,8 @@
 ## 8. M2 本地数据库需求与独立验收清单（M1 制定的 M2 实施基线）
 
 > 原则：不改 `ms/quotes/` 现有 8 表和 VOL20-v1 库结构；M2 另起新库（新 schema 版本），复用不可变原始 blob 归档思想。
+>
+> **状态更新（2026-12-25）**：本节十组要求已在独立新包 `ms/pit/` 与新库 schema v1 上实施并通过离线验收与跨解释器重建比对，详见 [pit-protocol.md](pit-protocol.md)（当前发布批次与实测边界见其第 8 节）。
 
 1. **三时间 + 依据字段分离**
    - 字段：`effective_day`（或 `period_end` 数据对应日/报告期末）、`announced_at`（官方首次披露时间，带时区偏移或显式 `utc_offset_minutes`）、`available_at`（最早可用于决策的时刻，带时区）、`captured_at`（本机采集时间），另存 `availability_basis`（`official_release | exchange_rule | conservative_rule | first_seen_only`）。
