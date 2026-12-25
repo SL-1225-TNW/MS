@@ -2,6 +2,8 @@
 
 MS 是一个离线优先、可复算、强调证据约束的单机量化研究项目。没有后台服务、实时行情订阅、交易接口或自动下单。研究思路源自[旧项目复盘](fund-manner-review.md)：先锁假设与数据口径，多源交叉核对行情，按时间切分防泄漏，验证未通过就如实保留失败结论，不调参硬凑。
 
+项目总纲与路线：[设计方针原文](docs/charter.md) · [六层与 M0–M9 路线图](docs/roadmap.md) · [M1 数据源全面调研报告](docs/m1-data-sources.md)。
+
 目前有两个相互独立的离线产品：
 
 | 产品 | 定位 | 打开方式 | 当前数据 |
@@ -120,6 +122,21 @@ python -X utf8 -m ms collect
 - `build --snapshot 批次号` 可将实验已完成下载但尚未入库的批次写入新库。命令前缀与上面相同。已有数据库的批次不能覆盖。
 - `recover --snapshot 失败批次号` 仅在单独缺少东方财富日线时可用。它引用已登记同一标的、同一日期范围的原行情，保留来源时间，输出到新目录。恢复批次不可登记为新实验。本次已恢复过一份，直接用 `python -m ms verify --snapshot 20261225-200324-a73950bf` 检查。
 - 采集失败不视为零收益，失败记录在 `data/failures` 和各批次 `manifest.json`。报告中数据和模型属于两道检查，模型没通过不会导致重放命令返回错误。
+
+---
+
+## 三、设计纲领与数据源探测工具（`ms/probe/`）
+
+按[设计方针](docs/charter.md)自下而上推进：M0 复盘已完成，M1 数据源调研结论与 M2 数据层验收清单见 [m1-data-sources.md](docs/m1-data-sources.md)，里程碑映射见 [roadmap.md](docs/roadmap.md)。`ms/probe/` 是独立的 M1 探测子包，**不修改、不写入**行情中心和锁定实验的两套正式库，原始探测响应只存本机 gitignored 的 `data/source-probes/`（公开 GitHub 不提交原始行情/宏观序列或任何密钥）。
+
+```powershell
+python -X utf8 -m ms.probe validate                     # 离线强校验 configs/data-sources.json（默认命令）
+py -3.14 -X utf8 -m ms.probe run --max-requests 150    # 显式联网受控探测（串行限速、预算硬顶、限流不重试、熔断与脱敏）
+python -X utf8 -m ms.probe verify --batch 批次号 --doc docs/m1-data-sources.md   # 离线校验批次哈希、脱敏、汇总与报告表格一致
+python -X utf8 -m ms.probe render --batch 批次号 --doc docs/m1-data-sources.md   # 从批次 summary.json 确定性重填报告标记块表格
+```
+
+离线 `validate / verify / render` 只用标准库（Python 3.13/3.14 均可）；联网 `run` 用装有依赖的用户 Python（如 `py -3.14`）。可选免费 key 写在项目根 `.env`（已被 gitignore）的 `FRED_API_KEY` 或 `TUSHARE_TOKEN`，运行时加 `--with-keys`；如需与主批次合并渲染，用 `--reuse-from 主批次号 --with-keys --sources fred_api,tushare_free` 生成合并后的新批次再 render。
 
 ---
 
