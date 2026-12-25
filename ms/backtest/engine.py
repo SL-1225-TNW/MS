@@ -235,7 +235,7 @@ def run_backtest(
         last_close = float(pre_bars[-1]['close'])
 
     for day in days:
-        morning_known = f'{day}T09:00:00+08:00'
+        morning_known = f'{day}T09:30:00+08:00'  # 与 M2 公告日期级保守可用时刻 09:30+08:00 对齐（盘前已确定除权除息）
         close_known = f'{day}T{config.decision_time}'
 
         # 1) 公司行动（ex_day == day 且 09:00 前已知）
